@@ -1,0 +1,35 @@
+name: Call Reusable Workflow
+
+on:
+    push:
+        branches:
+            - feature/reusable
+    pull_request:
+        branches:
+            - feature/reusable
+    
+jobs:
+    call-build:
+        uses: ./.github/workflows/reusable-build.yml
+        with:
+            node-version: "18"
+            python-version: "3.11"
+            run-tests: true
+            environment: "dev"
+        secrets:
+            NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+            DOCKER_PASSWORD: ${{ secrets.DOCKER_PASSWORD }}
+    
+    post-build:
+        needs: call-build
+        runs-on: ubuntu-latest
+        steps:
+            - name: Read outputs from reusable workflow
+              run: |
+                echo "Build status: ${{ needs.call-build.outputs.build-status }}"
+                echo "Image tag: ${{ needs.call-build.outputs.image-tag }}"
+            
+            - name: Deploy if build succeeded
+              if: needs.call-build.outputs.build-status == 'success'
+              run: echo "Build succeeded, proceeding to deploy..."
+    
